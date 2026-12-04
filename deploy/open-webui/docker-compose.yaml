@@ -1,0 +1,183 @@
+volumes:
+  # 历史项目名前缀卷：迁移保数据必须保留显式 name（改名=新卷=数据"丢失"）
+  openwebui-data:
+    name: gaodehao-ai_openwebui-data
+  openwebui-postgres-data:
+  searxng-cache:
+    name: gaodehao-ai_searxng-cache
+
+networks:
+  default:
+    name: open-webui-net
+  ai-edge:
+    external: true
+  apps-edge:
+    external: true
+
+services:
+  open-webui:
+    image: openwebui/open-webui:0.13.4
+    environment:
+      TZ: Asia/Shanghai
+      PYTHONUNBUFFERED: ${PYTHONUNBUFFERED:-1}
+      WEBUI_AUTH: ${WEBUI_AUTH}
+      WEBUI_URL: ${WEBUI_URL}
+      USER_AGENT: ${USER_AGENT:-OpenWebUI}
+      DEFAULT_LOCALE: ${DEFAULT_LOCALE:-zh-CN}
+      ENABLE_ORJSON: ${ENABLE_ORJSON}
+      USER_PERMISSIONS_FEATURES_AUTOMATIONS: ${USER_PERMISSIONS_FEATURES_AUTOMATIONS}
+      # ── 模型连接（bridge 换发）──
+      ENABLE_OPENAI_API: ${ENABLE_OPENAI_API}
+      ENABLE_OLLAMA_API: ${ENABLE_OLLAMA_API}
+      OPENAI_API_BASE_URLS: ${OPENAI_API_BASE_URLS}
+      OPENAI_API_KEYS: ${OPENAI_API_KEYS}
+      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ENABLE_DIRECT_CONNECTIONS: ${ENABLE_DIRECT_CONNECTIONS}
+      ENABLE_API_KEYS: ${ENABLE_API_KEYS}
+      BYPASS_MODEL_ACCESS_CONTROL: ${BYPASS_MODEL_ACCESS_CONTROL}
+      DEFAULT_MODEL_METADATA: ${DEFAULT_MODEL_METADATA}
+      # ── 图片生成与编辑 ──
+      ENABLE_IMAGE_GENERATION: ${ENABLE_IMAGE_GENERATION}
+      IMAGE_GENERATION_ENGINE: ${IMAGE_GENERATION_ENGINE}
+      IMAGE_GENERATION_MODEL: ${IMAGE_GENERATION_MODEL}
+      IMAGE_SIZE: ${IMAGE_SIZE}
+      ENABLE_IMAGE_EDIT: ${ENABLE_IMAGE_EDIT}
+      IMAGE_EDIT_MODEL: ${IMAGE_EDIT_MODEL}
+      IMAGES_OPENAI_API_BASE_URL: ${IMAGES_OPENAI_API_BASE_URL}
+      IMAGES_OPENAI_API_KEY: ${IMAGES_OPENAI_API_KEY}
+      IMAGES_EDIT_OPENAI_API_BASE_URL: ${IMAGES_EDIT_OPENAI_API_BASE_URL}
+      IMAGES_EDIT_OPENAI_API_KEY: ${IMAGES_EDIT_OPENAI_API_KEY}
+      ENABLE_IMAGE_PROMPT_GENERATION: ${ENABLE_IMAGE_PROMPT_GENERATION}
+      # ── 后台任务与辅助功能 ──
+      ENABLE_TITLE_GENERATION: ${ENABLE_TITLE_GENERATION}
+      ENABLE_TAGS_GENERATION: ${ENABLE_TAGS_GENERATION}
+      ENABLE_AUTOCOMPLETE_GENERATION: ${ENABLE_AUTOCOMPLETE_GENERATION}
+      AUXILIARY_EMBEDDING_MODEL: ${AUXILIARY_EMBEDDING_MODEL}
+      ENABLE_EVALUATION_ARENA_MODELS: ${ENABLE_EVALUATION_ARENA_MODELS}
+      ENABLE_MESSAGE_RATING: ${ENABLE_MESSAGE_RATING}
+      ENABLE_COMMUNITY_SHARING: ${ENABLE_COMMUNITY_SHARING}
+      # ── 联网搜索（自建 SearXNG）──
+      ENABLE_WEB_SEARCH: ${ENABLE_WEB_SEARCH}
+      WEB_SEARCH_ENGINE: ${WEB_SEARCH_ENGINE}
+      SEARXNG_QUERY_URL: ${SEARXNG_QUERY_URL}
+      WEB_SEARCH_RESULT_COUNT: ${WEB_SEARCH_RESULT_COUNT}
+      # ── RAG 与离线 ──
+      OFFLINE_MODE: ${OFFLINE_MODE}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE}
+      BYPASS_EMBEDDING_AND_RETRIEVAL: ${BYPASS_EMBEDDING_AND_RETRIEVAL}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL}
+      RAG_EMBEDDING_MODEL_AUTO_UPDATE: ${RAG_EMBEDDING_MODEL_AUTO_UPDATE}
+      RAG_RERANKING_MODEL: ${RAG_RERANKING_MODEL}
+      RAG_RERANKING_MODEL_AUTO_UPDATE: ${RAG_RERANKING_MODEL_AUTO_UPDATE}
+      ENABLE_PERSISTENT_CONFIG: ${ENABLE_PERSISTENT_CONFIG}
+      # ── OIDC 登录（Logto）──
+      ENABLE_LOGIN_FORM: ${ENABLE_LOGIN_FORM}
+      ENABLE_OAUTH_SIGNUP: ${ENABLE_OAUTH_SIGNUP}
+      ENABLE_SIGNUP: ${ENABLE_SIGNUP}
+      OAUTH_PROVIDER_NAME: ${OAUTH_PROVIDER_NAME}
+      OPENID_PROVIDER_URL: ${OPENID_PROVIDER_URL}
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET}
+      OAUTH_SCOPES: ${OAUTH_SCOPES}
+      OAUTH_EMAIL_CLAIM: ${OAUTH_EMAIL_CLAIM}
+      OAUTH_MERGE_ACCOUNTS_BY_EMAIL: ${OAUTH_MERGE_ACCOUNTS_BY_EMAIL}
+      WEBUI_AUTH_SIGNOUT_REDIRECT_URL: ${WEBUI_AUTH_SIGNOUT_REDIRECT_URL}
+      DEFAULT_USER_ROLE: ${DEFAULT_USER_ROLE}
+      ENABLE_PASSWORD_AUTH: ${ENABLE_PASSWORD_AUTH}
+      ENABLE_PASSWORD_CHANGE_FORM: ${ENABLE_PASSWORD_CHANGE_FORM}
+      # ── JWT 与用户信息转发 ──
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      ENABLE_FORWARD_USER_INFO_HEADERS: ${ENABLE_FORWARD_USER_INFO_HEADERS}
+      FORWARD_USER_INFO_HEADER_JWT_SECRET: ${FORWARD_USER_INFO_HEADER_JWT_SECRET}
+      FORWARD_USER_INFO_HEADER_JWT_EXPIRES_SECONDS: ${FORWARD_USER_INFO_HEADER_JWT_EXPIRES_SECONDS}
+      # ── 存储 ──
+      DATABASE_URL: postgres://openwebui:${POSTGRES_PASSWORD}@postgres:5432/openwebui
+      DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE}
+    volumes:
+      - openwebui-data:/app/backend/data
+    # 端口不发布：边缘 nginx（chat 域）经 apps-edge；数据面（bridge/sub2api）经 ai-edge
+    networks:
+      - default
+      - ai-edge
+      - apps-edge
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      searxng:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+
+  postgres:
+    image: postgres:16.15-alpine
+    environment:
+      POSTGRES_USER: openwebui
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: openwebui
+      PGDATA: /var/lib/postgresql/data
+      TZ: Asia/Shanghai
+    volumes:
+      - openwebui-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openwebui -d openwebui"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  searxng:
+    image: searxng/searxng:2026.11.20-1ebea4a07
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-}
+      TZ: Asia/Shanghai
+    volumes:
+      # 预置配置随仓走（bind 合规形态一）
+      - ./searxng:/etc/searxng
+      - searxng-cache:/var/cache/searxng
+    networks:
+      - default
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M

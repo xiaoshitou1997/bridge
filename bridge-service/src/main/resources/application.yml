@@ -1,0 +1,69 @@
+bridge:
+  sub2api-url: ${BRIDGE_SUB2API_URL:http://sub2api:8080}
+  admin-email: ${BRIDGE_ADMIN_EMAIL:}
+  admin-password: ${BRIDGE_ADMIN_PASSWORD:}
+  forward-jwt-secret: ${BRIDGE_FORWARD_JWT_SECRET:}
+  impersonation-secret: ${BRIDGE_SUB2API_IMPERSONATION_SECRET:}
+  default-group-id: ${BRIDGE_DEFAULT_GROUP_ID:1}
+  visible-models: ${BRIDGE_VISIBLE_MODELS:}
+  hide-image-models: ${BRIDGE_HIDE_IMAGE_MODELS:true}
+  sub2api-oidc-issuer: ${BRIDGE_SUB2API_OIDC_ISSUER:}
+  auto-bind: ${BRIDGE_AUTO_BIND:true}
+  logto-api-base-url: ${BRIDGE_LOGTO_API_BASE_URL:}
+  logto-token-endpoint: ${BRIDGE_LOGTO_TOKEN_ENDPOINT:}
+  logto-client-id: ${BRIDGE_LOGTO_CLIENT_ID:}
+  logto-client-secret: ${BRIDGE_LOGTO_CLIENT_SECRET:}
+  logto-resource: ${BRIDGE_LOGTO_RESOURCE:https://default.logto.app/api}
+  logto-scope: ${BRIDGE_LOGTO_SCOPE:}
+  gateway:
+    max-body-size: ${BRIDGE_GATEWAY_MAX_BODY_SIZE:32MB}
+    key-cache-ttl: ${BRIDGE_GATEWAY_KEY_CACHE_TTL:5m}
+    max-catalog-pages: ${BRIDGE_GATEWAY_MAX_CATALOG_PAGES:100}
+    catalog-page-size: ${BRIDGE_GATEWAY_CATALOG_PAGE_SIZE:100}
+  outbound:
+    connect-timeout: ${BRIDGE_OUTBOUND_CONNECT_TIMEOUT:10s}
+    control-response-timeout: ${BRIDGE_OUTBOUND_CONTROL_RESPONSE_TIMEOUT:20s}
+    data-response-timeout: ${BRIDGE_OUTBOUND_DATA_RESPONSE_TIMEOUT:5m}
+    control-max-retries: ${BRIDGE_OUTBOUND_CONTROL_MAX_RETRIES:2}
+    pool-max-total: ${BRIDGE_OUTBOUND_POOL_MAX_TOTAL:64}
+    pool-max-per-route: ${BRIDGE_OUTBOUND_POOL_MAX_PER_ROUTE:32}
+    pool-idle-eviction: ${BRIDGE_OUTBOUND_POOL_IDLE_EVICTION:5m}
+    token-refresh-ahead: ${BRIDGE_OUTBOUND_TOKEN_REFRESH_AHEAD:1m}
+    max-response-bytes: ${BRIDGE_OUTBOUND_MAX_RESPONSE_BYTES:2097152}
+
+spring:
+  application:
+    name: bridge-service
+  main:
+    banner-mode: off
+  servlet:
+    multipart:
+      enabled: false
+  mvc:
+    problemdetails:
+      enabled: false
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+    resources:
+      add-mappings: false
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+
+server:
+  port: 8000
+
+logging:
+  level:
+    root: INFO
+  pattern:
+    correlation: "[${spring.application.name:},%X{requestId:-}] "

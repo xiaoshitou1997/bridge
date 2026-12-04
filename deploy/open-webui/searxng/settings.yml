@@ -1,0 +1,20 @@
+# Read the documentation before extending the defaults:
+# https://docs.searxng.org/admin/settings/
+
+use_default_settings: true
+
+server:
+  # 公开部署必须替换为独立随机值（openssl rand -hex 32）；亦可用 env SEARXNG_SECRET 覆盖
+  secret_key: "please-change-me-secret-32-chars"
+  image_proxy: true
+
+search:
+  formats:
+    - html
+    - json
+
+engines:
+  - name: bing
+    disabled: false
+  - name: baidu
+    disabled: false

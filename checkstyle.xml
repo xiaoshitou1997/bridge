@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+    <module name="TreeWalker">
+        <module name="AvoidStarImport"/>
+        <module name="UnusedImports"/>
+        <module name="EqualsHashCode"/>
+        <module name="FallThrough"/>
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="^\s*//"/>
+            <property name="message" value="comments are forbidden; naming and method extraction carry readability"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="^\s*/\*"/>
+            <property name="message" value="comments are forbidden; naming and method extraction carry readability"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="^\s*\*"/>
+            <property name="message" value="comments are forbidden; naming and method extraction carry readability"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="System\.out\.print"/>
+            <property name="message" value="System.out is forbidden; use SLF4J"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="\.printStackTrace\("/>
+            <property name="message" value="printStackTrace is forbidden; log via SLF4J"/>
+        </module>
+    </module>
+</module>

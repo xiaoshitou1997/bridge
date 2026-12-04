@@ -1,0 +1,130 @@
+volumes:
+  sub2api-data:
+  postgres-data:
+  redis-data:
+
+networks:
+  default:
+    name: sub2api-net
+  # chat AI 平台总线（本栈声明创建；bridge / open-webui 以 external 挂载）
+  ai-edge:
+    driver: bridge
+  apps-edge:
+    external: true
+
+services:
+  sub2api:
+    image: weishaw/sub2api:0.2.24
+    environment:
+      TZ: Asia/Shanghai
+      TIMEZONE: Asia/Shanghai
+      # ── 服务 ──
+      AUTO_SETUP: ${AUTO_SETUP:-true}
+      SERVER_MODE: ${SERVER_MODE}
+      SERVER_HOST: ${SERVER_HOST}
+      SERVER_PORT: ${SERVER_PORT}
+      # ── 数据库 ──
+      DATABASE_HOST: ${DATABASE_HOST:-postgres}
+      DATABASE_PORT: ${DATABASE_PORT:-5432}
+      DATABASE_DBNAME: ${DATABASE_DBNAME:-sub2api}
+      DATABASE_USER: ${DATABASE_USER:-sub2api}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_SSLMODE: ${DATABASE_SSLMODE:-disable}
+      # ── Redis ──
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_DB: ${REDIS_DB:-1}
+      REDIS_USERNAME: ${REDIS_USERNAME}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      # ── 认证与密钥 ──
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRE_HOUR: ${JWT_EXPIRE_HOUR}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
+      # ── OIDC（Logto）──
+      OIDC_CONNECT_ENABLED: ${OIDC_CONNECT_ENABLED}
+      OIDC_CONNECT_PROVIDER_NAME: ${OIDC_CONNECT_PROVIDER_NAME}
+      OIDC_CONNECT_CLIENT_ID: ${OIDC_CONNECT_CLIENT_ID}
+      OIDC_CONNECT_CLIENT_SECRET: ${OIDC_CONNECT_CLIENT_SECRET}
+      OIDC_CONNECT_ISSUER_URL: ${OIDC_CONNECT_ISSUER_URL}
+      OIDC_CONNECT_DISCOVERY_URL: ${OIDC_CONNECT_DISCOVERY_URL}
+      OIDC_CONNECT_SCOPES: ${OIDC_CONNECT_SCOPES}
+      OIDC_CONNECT_FRONTEND_REDIRECT_URL: ${OIDC_CONNECT_FRONTEND_REDIRECT_URL}
+      OIDC_CONNECT_USE_PKCE: ${OIDC_CONNECT_USE_PKCE}
+      OIDC_CONNECT_REDIRECT_URL: ${OIDC_CONNECT_REDIRECT_URL}
+      OIDC_CONNECT_ALLOWED_SIGNING_ALGS: ${OIDC_CONNECT_ALLOWED_SIGNING_ALGS}
+    volumes:
+      - sub2api-data:/app/data
+    # 端口不发布：调用方（bridge、open-webui 经 ai-edge，边缘 nginx 经 apps-edge）均容器网络直连
+    networks:
+      - default
+      - ai-edge
+      - apps-edge
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  postgres:
+    image: postgres:16.15-alpine
+    environment:
+      POSTGRES_USER: sub2api
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: sub2api
+      PGDATA: /var/lib/postgresql/data
+      TZ: Asia/Shanghai
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sub2api -d sub2api"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  redis:
+    image: redis:7.2.8-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a '${REDIS_PASSWORD}' ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M

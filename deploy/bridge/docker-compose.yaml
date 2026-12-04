@@ -1,0 +1,51 @@
+networks:
+  default:
+    name: bridge-net
+  ai-edge:
+    external: true
+
+services:
+  bridge-service:
+    image: bridge-service:1.0.0
+    environment:
+      TZ: Asia/Shanghai
+      LOGGING_LEVEL_ROOT: ${LOGGING_LEVEL_ROOT:-INFO}
+      # ── 数据面换发 ──
+      BRIDGE_SUB2API_URL: ${BRIDGE_SUB2API_URL:-http://sub2api:8080}
+      # ── OWUI JWT 与身份绑定 ──
+      BRIDGE_FORWARD_JWT_SECRET: ${BRIDGE_FORWARD_JWT_SECRET}
+      BRIDGE_AUTO_BIND: ${BRIDGE_AUTO_BIND:-true}
+      # ── Sub2API 控制面 ──
+      BRIDGE_ADMIN_EMAIL: ${BRIDGE_ADMIN_EMAIL}
+      BRIDGE_ADMIN_PASSWORD: ${BRIDGE_ADMIN_PASSWORD}
+      BRIDGE_SUB2API_IMPERSONATION_SECRET: ${BRIDGE_SUB2API_IMPERSONATION_SECRET}
+      BRIDGE_DEFAULT_GROUP_ID: ${BRIDGE_DEFAULT_GROUP_ID:-1}
+      BRIDGE_SUB2API_OIDC_ISSUER: ${BRIDGE_SUB2API_OIDC_ISSUER}
+      # ── Logto M2M ──
+      BRIDGE_LOGTO_API_BASE_URL: ${BRIDGE_LOGTO_API_BASE_URL}
+      BRIDGE_LOGTO_TOKEN_ENDPOINT: ${BRIDGE_LOGTO_TOKEN_ENDPOINT}
+      BRIDGE_LOGTO_CLIENT_ID: ${BRIDGE_LOGTO_CLIENT_ID}
+      BRIDGE_LOGTO_CLIENT_SECRET: ${BRIDGE_LOGTO_CLIENT_SECRET}
+      BRIDGE_LOGTO_RESOURCE: ${BRIDGE_LOGTO_RESOURCE:-https://default.logto.app/api}
+      BRIDGE_LOGTO_SCOPE: ${BRIDGE_LOGTO_SCOPE}
+    # 端口不发布：调用方（open-webui）经 ai-edge 服务名直连
+    networks:
+      - default
+      - ai-edge
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 5 -O /dev/null http://localhost:8000/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
